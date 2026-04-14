@@ -1,36 +1,68 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# XRPL Wallet PoC (Xaman + Crossmark)
 
-## Getting Started
+This app is a proof of concept for XRP Ledger wallet UX:
 
-First, run the development server:
+- Connect with **Xaman** (formerly Xumm) via QR/deeplink payloads
+- Connect with **Crossmark** browser extension
+- Fetch XRPL account balances and trust lines
+- Submit XRP Payment transactions through the connected wallet
+
+## Tech stack
+
+- Next.js (App Router) + React + TypeScript
+- `xrpl` for XRP Ledger requests and tx data helpers
+- `xumm-sdk` for Xaman payload creation (backend only)
+- `@crossmarkio/sdk` for Crossmark signing (frontend only)
+- Tailwind + shadcn/ui for UI components
+
+## Environment variables
+
+Copy the example file:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Set the required values:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+XUMM_API_KEY=your_xaman_api_key
+XUMM_API_SECRET=your_xaman_api_secret
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Notes:
 
-## Learn More
+- Xaman app is formerly called Xumm, but SDK name is still `xumm-sdk`.
+- Keep `XUMM_API_SECRET` server-only. Never expose it in client code.
+- App is intentionally locked to XRPL Testnet.
 
-To learn more about Next.js, take a look at the following resources:
+## Run locally
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+pnpm install
+pnpm dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Open `http://localhost:3000`.
 
-## Deploy on Vercel
+## API routes
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `POST /api/xaman/connect` - create Xaman connect payload (`SignIn`)
+- `POST /api/xaman/payload` - create a generic Xaman tx payload
+- `GET /api/xaman/payload?uuid=<payload_uuid>` - check payload resolution status
+- `GET /api/xrpl/account/:address` - account XRP + trust line balances
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Current PoC behavior
+
+- Wallet connection:
+  - Xaman: QR/deeplink flow + polling payload status
+  - Crossmark: `signInAndWait()` flow
+- Send XRP:
+  - Xaman: create Payment payload and sign in app
+  - Crossmark: `signAndSubmitAndWait(tx)` in extension
+
+## Next steps
+
+- Add token transfer/trust line creation UX (`TrustSet`, issued currency flows)
+- Add richer tx status and webhook-backed confirmation
+- Add webhook-driven payload resolution for Xaman in production
